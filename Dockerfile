@@ -1,5 +1,5 @@
 # SBOM upload to Dependency-Track as one image for GitHub Actions, Bitbucket pipes and GitLab CI
-FROM anchore/syft:v1.55.0 AS syft
+FROM anchore/syft:v1.57.2 AS syft
 
 FROM alpine:3.25
 # Links the GHCR package to the repository

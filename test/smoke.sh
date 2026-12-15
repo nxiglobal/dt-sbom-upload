@@ -13,12 +13,12 @@ git -C "$FIXTURE" add .
 git -C "$FIXTURE" -c user.name=smoke -c user.email=smoke@example.invalid commit -qm fixture
 
 OUTPUT="$(docker run --rm -v "$FIXTURE:/repo:ro" -w /repo \
-  -e DT_DRY_RUN=1 -e DT_CUSTOMER=Smoke -e DT_MAINTENANCE=1 -e DT_TAGS=node:24 \
+  -e DT_DRY_RUN=1 -e DT_CUSTOMER=Smoke -e "DT_PARENT=Smoke Customer" -e DT_MAINTENANCE=1 -e DT_TAGS=node:24 \
   -e DT_SERVER=ssh.fixture.project.host \
   "$IMAGE" fixture production)"
 echo "$OUTPUT"
 
-# German QA name maps to the shared vocabulary
+# German QA name maps to the shared vocabulary; without DT_PARENT the slug names the parent
 STAGING="$(docker run --rm -v "$FIXTURE:/repo:ro" -w /repo -e DT_DRY_RUN=1 -e DT_CUSTOMER=smoke "$IMAGE" fixture QS)"
 grep -qF "project: fixture / staging (parent smoke)" <<< "$STAGING" \
   || { echo "smoke test failed: QS does not map to staging" >&2; exit 1; }
@@ -26,7 +26,7 @@ grep -qF "project: fixture / staging (parent smoke)" <<< "$STAGING" \
 expect() {
   grep -qF -- "$1" <<< "$OUTPUT" || { echo "smoke test failed: missing '$1'" >&2; exit 1; }
 }
-expect "project: fixture / prod (parent Smoke)"
+expect "project: fixture / prod (parent Smoke Customer)"
 expect "tags: customer:smoke env:prod hosting:mittwald maintenance:yes framework:symfony symfony:8.1 php:8.4 server:fixture node:24"
 # Dev packages stay out, importmap packages come in, local importmap entries do not
 expect '"pkg:composer":1'

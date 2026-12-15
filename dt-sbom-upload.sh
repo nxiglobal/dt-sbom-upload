@@ -17,7 +17,9 @@
 #   environment    Environment name as the CI knows it, see normalize_environment().
 #
 # Environment:
-#   DT_CUSTOMER            Required. Name of the parent project, which must already exist.
+#   DT_CUSTOMER            Required. Customer slug, becomes the customer tag.
+#   DT_PARENT              Name of the parent project, which must already exist. Default DT_CUSTOMER;
+#                          set it when the parent has a display name, e.g. "ACME Corp" for slug acme.
 #   DT_URL, DT_API_KEY     Required unless DT_DRY_RUN=1. Base URL and API key of a service account
 #                          with BOM_UPLOAD, PROJECT_CREATION_UPLOAD, VIEW_PORTFOLIO and
 #                          PORTFOLIO_MANAGEMENT_UPDATE.
@@ -270,7 +272,7 @@ vcs_url() {
 #######################################
 # Uploads the SBOM. Creates the project below the parent if it does not exist yet.
 # Globals:
-#   DT_URL, DT_API_KEY, DT_CUSTOMER, PROJECT, ENVIRONMENT, TAGS (read)
+#   DT_URL, DT_API_KEY, PARENT, PROJECT, ENVIRONMENT, TAGS (read)
 # Arguments:
 #   Path of the SBOM.
 # Outputs:
@@ -284,7 +286,7 @@ upload_bom() {
   curl -fsS -X POST "$DT_URL/api/v1/bom" \
     -H "X-Api-Key: $DT_API_KEY" \
     -F autoCreate=true \
-    -F parentName="$DT_CUSTOMER" \
+    -F parentName="$PARENT" \
     -F projectName="$PROJECT" \
     -F projectVersion="$ENVIRONMENT" \
     -F projectTags="$tag_list" \
@@ -318,7 +320,7 @@ update_project() {
 #######################################
 # Prints what an upload would send, and the number of components per package type.
 # Globals:
-#   PROJECT, ENVIRONMENT, DT_CUSTOMER, TAGS, DT_WEBSITE_URL (read)
+#   PROJECT, ENVIRONMENT, PARENT, TAGS, DT_WEBSITE_URL (read)
 # Arguments:
 #   Path of the SBOM.
 #   Description text.
@@ -328,7 +330,7 @@ update_project() {
 #######################################
 print_dry_run() {
   local bom="$1" description="$2" vcs="$3"
-  echo "project: $PROJECT / $ENVIRONMENT (parent $DT_CUSTOMER)"
+  echo "project: $PROJECT / $ENVIRONMENT (parent $PARENT)"
   echo "tags: ${TAGS[*]}"
   echo "description: $description, vcs: $vcs, website: ${DT_WEBSITE_URL:-}"
   jq -c '[.components[] | (.purl // "none") | split("/")[0]] | group_by(.) | map({(.[0]): length}) | add' "$bom"
@@ -337,9 +339,9 @@ print_dry_run() {
 #######################################
 # Checks the input, builds the SBOM and uploads it, or prints it in a dry run.
 # Globals:
-#   PROJECT, ENVIRONMENT, WORK, TAGS (written; WORK stays global for the cleanup trap)
-#   BITBUCKET_EXIT_CODE, DT_PROJECT, DT_ENVIRONMENT, DT_CUSTOMER, DT_URL, DT_API_KEY,
-#   DT_DRY_RUN (read)
+#   PROJECT, ENVIRONMENT, PARENT, WORK, TAGS (written; WORK stays global for the cleanup trap)
+#   BITBUCKET_EXIT_CODE, DT_PROJECT, DT_ENVIRONMENT, DT_CUSTOMER, DT_PARENT, DT_URL,
+#   DT_API_KEY, DT_DRY_RUN (read)
 # Arguments:
 #   Project name and environment, see the usage at the top.
 #######################################
@@ -358,6 +360,8 @@ main() {
     exit 0
   fi
   : "${DT_CUSTOMER:?DT_CUSTOMER is required}"
+  # The parent keeps its display name, the customer tag stays a filterable slug
+  PARENT="${DT_PARENT:-$DT_CUSTOMER}"
   if [[ "${DT_DRY_RUN:-0}" != 1 ]]; then
     : "${DT_URL:?DT_URL is required}" "${DT_API_KEY:?DT_API_KEY is required}"
   fi

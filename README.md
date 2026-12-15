@@ -6,7 +6,7 @@ Docker image that reports the deployed state of a repository as a CycloneDX SBOM
 
 1. Scans `git archive HEAD` with [Syft](https://github.com/anchore/syft), not the build directory, so `vendor/` and `node_modules/` stay out. Syft omits Composer and npm dev packages by itself. `./tests/**`, `./.github/**` and `./bin/*.phar` are excluded.
 2. Adds the packages of a Symfony AssetMapper `importmap.php` as `pkg:npm` components. Syft does not read that file.
-3. Uploads the SBOM with `autoCreate=true` below a parent project (the customer), with the environment as project version.
+3. Uploads the SBOM with `autoCreate=true` below the parent project of the customer, with the environment as project version.
 4. Sends `PATCH /api/v1/project/{uuid}` with the full tag list, the repository and website links and a description `Deploy <tag or commit>, <time> UTC`. Tags passed on upload only apply when the project is created.
 
 The environment name from the CI is normalized:
@@ -39,7 +39,8 @@ Tags follow a `key:value` naming convention (Dependency-Track treats a tag as a 
 | argument 2 or `DT_ENVIRONMENT` | yes | environment name from the CI |
 | `DT_URL` | yes | base URL of Dependency-Track |
 | `DT_API_KEY` | yes | API key of a service account with `BOM_UPLOAD`, `PROJECT_CREATION_UPLOAD`, `VIEW_PORTFOLIO` and `PORTFOLIO_MANAGEMENT_UPDATE` |
-| `DT_CUSTOMER` | yes | name of the parent project, which must exist |
+| `DT_CUSTOMER` | yes | customer slug for the `customer:` tag, e.g. `acme` |
+| `DT_PARENT` | no | name of the parent project, which must exist, e.g. `ACME Corp`; default `DT_CUSTOMER` |
 | `DT_MAINTENANCE` | recommended | `1` or `0` |
 | `DT_HOSTER` | no | default `mittwald` |
 | `DT_TAGS` | no | extra tags, comma-separated |
@@ -69,6 +70,7 @@ GitHub Actions, in the deploy job after the deployment:
           DT_URL: ${{ vars.DT_URL }}
           DT_API_KEY: ${{ secrets.DT_API_KEY }}
           DT_CUSTOMER: ${{ vars.DT_CUSTOMER }}
+          DT_PARENT: ${{ vars.DT_PARENT }}
           DT_HOSTER: ${{ vars.DT_HOSTER }}
           DT_MAINTENANCE: ${{ vars.DT_MAINTENANCE }}
           DT_SERVER: ${{ vars.DEPLOY_HOST }}
@@ -87,6 +89,7 @@ after-script:
       DT_URL: $DT_URL
       DT_API_KEY: $DT_API_KEY
       DT_CUSTOMER: $DT_CUSTOMER
+      DT_PARENT: $DT_PARENT
       DT_HOSTER: $DT_HOSTER
       DT_MAINTENANCE: $DT_MAINTENANCE
       DT_SERVER: $DEPLOY_HOST

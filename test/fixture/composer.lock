@@ -1,0 +1,16 @@
+{
+    "packages": [
+        {
+            "name": "symfony/framework-bundle",
+            "version": "v8.1.2",
+            "type": "symfony-bundle"
+        }
+    ],
+    "packages-dev": [
+        {
+            "name": "phpunit/phpunit",
+            "version": "12.4.0",
+            "type": "library"
+        }
+    ]
+}

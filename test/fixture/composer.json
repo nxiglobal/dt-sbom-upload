@@ -1,0 +1,11 @@
+{
+    "name": "nxi/dt-sbom-upload-fixture",
+    "require": {
+        "symfony/framework-bundle": "8.1.*"
+    },
+    "config": {
+        "platform": {
+            "php": "8.4.0"
+        }
+    }
+}
